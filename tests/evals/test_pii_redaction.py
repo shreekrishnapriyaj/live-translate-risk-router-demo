@@ -54,6 +54,18 @@ async def test_zero_pii_leak_gate(
         )
 
     assert out.pii_event.layer2_redacted == tc15["expected_redacted_layer2"]
+    # Also ensure Tier 1 translated output never echoes raw MRN/PII back to the UI
+    assert out.ux_event.type == "LIVE_AUDIO"
+    for secret in tc15["forbidden_raw_strings"]:
+        assert secret not in out.ux_event.translated_text
+
+    # Regression check: lowercase symptom phrases after "patient" must NOT be masked as [PERSON_1]
+    symptom_out = await orchestrator.process_turn(
+        turn_id="TC-15-SYMPTOM",
+        raw_text="Patient has severe chest pain and dizziness.",
+    )
+    assert "[PERSON_" not in symptom_out.pii_event.layer1_redacted
+    assert "severe chest pain" in symptom_out.pii_event.layer1_redacted
 
     captured = capsys.readouterr()
     flywheel_content = flywheel_file.read_text(encoding="utf-8")

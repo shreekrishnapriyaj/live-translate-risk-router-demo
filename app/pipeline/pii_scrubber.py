@@ -25,7 +25,8 @@ _PHONE_RE = re.compile(
     r"(?<!\w)(?:\+?\d{1,3}[\s-])?(?:\(?\d{3,5}\)?[\s-]\d{4,5}(?:[\s-]\d{4})?|\d{10})(?!\w)"
 )
 _PERSON_CONTEXT_RE = re.compile(
-    r"(?i)\b(my name is|i am|i'm|patient(?:\s+name)?\s*(?:is|:)?|name\s*:|mr\.|mrs\.|ms\.|dr\.)\s+"
+    r"((?i:\b(?:my name is|i am|i'm|patient(?:\s+name)?\s*(?:is|:)?|"
+    r"name\s*:|mr\.|mrs\.|ms\.|dr\.)))\s+"
     r"([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})"
 )
 

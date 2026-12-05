@@ -137,6 +137,9 @@ class TranslationSessionOrchestrator:
             mode=self.mode,
         )
 
+        # Ensure Layer-2 PHI (e.g. MRN, Rx) is never echoed back in UI/audio output
+        safe_translated_text = self.scrubber.scrub_both(result.translated_text).layer2_text
+
         ux_event: LiveAudioEvent | VisualVerifyEvent | AbstainEvent
         if gate_decision.ux_action == "ABSTAIN":
             ux_event = AbstainEvent(
@@ -154,22 +157,22 @@ class TranslationSessionOrchestrator:
             ux_event = VisualVerifyEvent(
                 turn_id=turn_id,
                 entity=gate_decision.entity or "Critical medical detail",
-                source_text=scrub.layer1_text,
-                translated_text=result.translated_text,
+                source_text=scrub.layer2_text,
+                translated_text=safe_translated_text,
                 verbal_cue=gate_decision.verbal_cue or "Confirming dosage...",
                 confidence=gate_decision.confidence,
                 also_play_audio=gate_decision.also_play_audio,
                 audio_pcm24_b64=result.audio_pcm24_b64 if gate_decision.also_play_audio else "",
             )
-            recorded_translation = result.translated_text
+            recorded_translation = safe_translated_text
         else:
             ux_event = LiveAudioEvent(
                 turn_id=turn_id,
-                translated_text=result.translated_text,
+                translated_text=safe_translated_text,
                 audio_pcm24_b64=result.audio_pcm24_b64,
                 confidence=gate_decision.confidence,
             )
-            recorded_translation = result.translated_text
+            recorded_translation = safe_translated_text
 
         # Stage 5: Write strictly Layer-2 redacted record to eval flywheel
         self.flywheel.record_turn(
