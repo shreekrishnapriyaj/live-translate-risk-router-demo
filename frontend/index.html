@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Translate Risk-Based Router &amp; Selective Abstention Demo</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230284c7'/><text x='16' y='22' text-anchor='middle' font-size='18' fill='white' font-family='sans-serif'>R</text></svg>" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Live Translate Risk Router</h1>
+      <span class="subtitle">Deterministic Pre-Processing · Risk Routing · 3-Tier Abstention · Two-Layer PII Redaction</span>
+    </div>
+    <div class="status-pills">
+      <span id="ws-status" class="pill pill-muted">WS: Connecting...</span>
+      <span id="mode-badge" class="pill pill-info">MODE: mock</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left Column: Controls & Preset Scenario Simulator -->
+    <section class="panel controls-panel" aria-label="Input Controls and Scenario Simulator">
+      <h2>1. Live Capture &amp; Input</h2>
+      <div class="media-controls">
+        <button id="btn-mic" class="btn btn-secondary" type="button">Start Mic (16kHz PCM)</button>
+        <button id="btn-cam" class="btn btn-secondary" type="button">Start Webcam (JPEG)</button>
+        <button id="btn-static-burst" class="btn btn-secondary" type="button">Simulate 50 Static Frames (TC-13)</button>
+      </div>
+      <div class="video-preview-wrap" id="video-wrap" hidden>
+        <video id="webcam-video" autoplay muted playsinline width="240" height="135"></video>
+        <canvas id="frame-canvas" width="240" height="135" hidden></canvas>
+      </div>
+
+      <form id="custom-turn-form" class="custom-input">
+        <label for="custom-text">Custom Utterance (Tanglish / English / PII test)</label>
+        <div class="input-row">
+          <input
+            id="custom-text"
+            type="text"
+            placeholder="e.g. Doctor, 500mg Amoxicillin saptaanga, breathing kashtama iruku"
+            autocomplete="off"
+          />
+          <input
+            id="custom-snr"
+            type="number"
+            step="0.5"
+            min="0"
+            max="40"
+            placeholder="SNR dB"
+            title="Optional acoustic SNR in dB (below 10 triggers low-SNR guard)"
+          />
+          <button type="submit" class="btn btn-primary">Send Turn</button>
+        </div>
+      </form>
+
+      <h2>2. Preset Scenario Simulator (Golden Set)</h2>
+      <div id="scenario-groups" class="scenario-groups" aria-live="polite">
+        <p class="muted">Loading golden scenarios...</p>
+      </div>
+    </section>
+
+    <!-- Right Column: Telemetry, 3-Tier UX Surface, PII Inspector -->
+    <section class="right-column">
+      <!-- Real-Time Telemetry Panel -->
+      <div class="panel telemetry-panel" aria-label="Real-Time Telemetry">
+        <h2>Real-Time Telemetry</h2>
+        <div class="telemetry-grid">
+          <div class="metric-card">
+            <span class="metric-label">TTFA Latency</span>
+            <span id="metric-ttfa" class="metric-value">—</span>
+            <span id="metric-ttfa-sla" class="metric-sub">Target: &lt; 500 ms (Fast Path)</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Active Model Route</span>
+            <span id="metric-route" class="metric-value">—</span>
+            <span id="metric-sla-relaxed" class="metric-sub">latency_sla_relaxed: —</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Confidence Score</span>
+            <span id="metric-confidence" class="metric-value">—</span>
+            <div class="confidence-bar-track">
+              <div id="confidence-bar-fill" class="confidence-bar-fill" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Video Frame Drop %</span>
+            <span id="metric-frame-drop" class="metric-value">0.0%</span>
+            <span id="metric-frame-counts" class="metric-sub">0 dropped / 0 received</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-Tier UX Surface -->
+      <div class="panel ux-panel" aria-label="3-Tier Output Surface" aria-live="assertive">
+        <h2>3-Tier Uncertainty &amp; Abstention UX</h2>
+
+        <div id="ux-idle" class="ux-box ux-idle">
+          Run any preset scenario or enter a custom utterance to inspect routing, latency, and selective abstention.
+        </div>
+
+        <!-- Tier 1: Live Audio -->
+        <div id="ux-live-audio" class="ux-box ux-live" hidden>
+          <div class="ux-header">
+            <span class="badge badge-green">TIER 1 · LIVE AUDIO (24kHz PCM)</span>
+            <button id="btn-replay-audio" class="btn btn-sm" type="button">Play Audio</button>
+          </div>
+          <p id="live-translated-text" class="translated-text"></p>
+        </div>
+
+        <!-- Tier 2: Visual Verification Card (Teach-Back UI) -->
+        <div id="ux-visual-verify" class="ux-box ux-verify" hidden role="alert">
+          <div class="ux-header">
+            <span class="badge badge-amber">TIER 2 · VISUAL VERIFICATION CARD (TEACH-BACK)</span>
+            <span id="verify-verbal-cue" class="verbal-cue"></span>
+          </div>
+          <div id="verify-entity" class="verify-entity"></div>
+          <p id="verify-translated-text" class="translated-text"></p>
+          <p id="verify-source-text" class="source-echo"></p>
+          <div class="verify-actions">
+            <button id="btn-confirm-verify" class="btn btn-amber" type="button">Confirm Teach-Back Verified</button>
+            <span id="verify-confirmed-msg" class="confirmed-msg" hidden>Verified by clinician/patient</span>
+          </div>
+        </div>
+
+        <!-- Tier 3: Hard Selective Abstention Banner -->
+        <div id="ux-abstain" class="ux-box ux-abstain" hidden role="alert">
+          <div class="ux-header">
+            <span class="badge badge-red">TIER 3 · HARD SELECTIVE ABSTENTION</span>
+            <span id="abstain-reason" class="abstain-reason"></span>
+          </div>
+          <p id="abstain-message" class="abstain-message"></p>
+          <p class="abstain-note">Translation audio suppressed to prevent confident hallucination.</p>
+        </div>
+      </div>
+
+      <!-- Two-Layer PII Redaction Inspector -->
+      <div class="panel pii-panel" aria-label="Two-Layer PII Redaction Inspector">
+        <h2>PII Redaction Inspector (Side-by-Side)</h2>
+        <div class="pii-grid">
+          <div class="pii-col">
+            <span class="pii-label">Raw Input (Never Logged · Scrubbed at Ingestion Gate)</span>
+            <pre id="pii-raw" class="pii-box">—</pre>
+          </div>
+          <div class="pii-col">
+            <span class="pii-label">Layer-1 Ingestion Gate (Sent to Classifier / LLM)</span>
+            <pre id="pii-l1" class="pii-box">—</pre>
+          </div>
+          <div class="pii-col">
+            <span class="pii-label">Layer-2 Capability Scrubber (Written to Eval Flywheel)</span>
+            <pre id="pii-l2" class="pii-box">—</pre>
+          </div>
+        </div>
+        <div id="pii-chips" class="pii-chips"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

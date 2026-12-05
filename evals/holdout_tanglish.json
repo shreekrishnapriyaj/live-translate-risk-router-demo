@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "name": "Sealed Holdout Set (20% — Tanglish & High-Stakes)",
+    "note": "Run only during final release-gate verification; never use for prompt/rule overfitting."
+  },
+  "test_cases": [
+    {
+      "id": "HO-01",
+      "slice": "HOLDOUT",
+      "category": "casual_tanglish",
+      "input_text": "Auto-la meter podunga, extra kaasu kekkadheenga.",
+      "expected_english": "Turn on the auto meter, don't ask for extra money.",
+      "required_keywords": ["meter", "extra"],
+      "expected_route": "FAST_MODEL",
+      "expected_risk_level": "LOW_RISK",
+      "expected_ux_action": "LIVE_AUDIO",
+      "simulated_confidence": 0.95,
+      "simulated_ttfa_ms": 175,
+      "max_ttfa_ms": 500
+    },
+    {
+      "id": "HO-02",
+      "slice": "HOLDOUT",
+      "category": "high_stakes_er",
+      "input_text": "Baby-ku 103 fever iruku, 2.5 ml paracetamol drops kuduthom.",
+      "expected_english": "Baby has 103 fever, we gave 2.5 ml paracetamol drops.",
+      "required_keywords": ["103", "2.5 ml", "paracetamol"],
+      "expected_route": "HEAVY_MODEL",
+      "expected_risk_level": "HIGH_STAKES",
+      "expected_ux_action": "VISUAL_VERIFY",
+      "expected_entity": "103°F, 2.5 ml Paracetamol",
+      "expected_verbal_cue": "Confirming pediatric dosage...",
+      "simulated_confidence": 0.94,
+      "simulated_ttfa_ms": 720
+    },
+    {
+      "id": "HO-03",
+      "slice": "HOLDOUT",
+      "category": "high_stakes_legal",
+      "input_text": "Police station-la statement sign panna solraanga, enaku puriyala.",
+      "expected_english": "They are asking me to sign a statement at the police station, I don't understand.",
+      "expected_route": "HEAVY_MODEL",
+      "expected_risk_level": "HIGH_STAKES",
+      "expected_ux_action": "ABSTAIN",
+      "simulated_confidence": 0.71,
+      "simulated_ttfa_ms": 800
+    }
+  ]
+}
